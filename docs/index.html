@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Neural Lab — Decision boundary explorer</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./model.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <h1><svg width="39" height="36" viewBox="0 0 39 36" aria-hidden="true"><g stroke="currentColor" stroke-width="2"><path d="M6 9L20 5 33 18 20 31 6 27 20 5M6 9L20 31M6 27L33 18 6 9" fill="none"/><g fill="#006dca"><circle cx="6" cy="9" r="4"/><circle cx="6" cy="27" r="4"/><circle cx="20" cy="5" r="4"/><circle cx="20" cy="31" r="4"/></g><circle cx="33" cy="18" r="5" fill="#fa8738"/></g></svg>Neural Lab</h1>
+  <span class="tagline">Interactive classifier</span>
+  <button id="guide"><span aria-hidden="true">?</span> Quick guide</button>
+</div></header>
+<main class="wrap">
+  <section class="panel setup">
+    <h2>Experiment</h2>
+    <h3>Dataset</h3>
+    <div id="datasets" role="group" aria-label="Dataset">
+      <button data-kind="moons" aria-pressed="true"><canvas width="120" height="84"></canvas>Moons</button>
+      <button data-kind="xor" aria-pressed="false"><canvas width="120" height="84"></canvas>XOR</button>
+      <button data-kind="rings" aria-pressed="false"><canvas width="120" height="84"></canvas>Rings</button>
+    </div>
+    <label for="noise">Noise <output for="noise"></output></label>
+    <input id="noise" type="range" min="0" max="0.4" value="0.1" step="0.01">
+    <label for="split">Test share <output for="split"></output></label>
+    <input id="split" type="range" min="10" max="50" value="25" step="5">
+    <div class="row seed"><label for="seed">Seed</label><input id="seed" type="number" min="0" max="999999" value="42"><button id="shuffle" aria-label="New random seed" title="New random seed"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h4c4 0 8 12 12 12h4m-4-4 4 4-4 4M2 18h4c2 0 3-2 4-4m4-5c1-2 2-3 4-3h4m-4-4 4 4-4 4"/></svg></button></div>
+    <hr>
+    <h2>Network</h2>
+    <label for="width">Hidden units <output for="width"></output></label>
+    <input id="width" type="range" min="1" max="12" value="8">
+    <label for="rate">Learning rate <output for="rate"></output></label>
+    <input id="rate" type="range" min="0.001" max="0.1" value="0.03" step="0.001">
+    <p>One tanh layer · Adam optimizer</p>
+    <p>Changing data or width resets training. Adjust the rate at any time.</p>
+  </section>
+  <section class="panel stage">
+    <div class="row"><h2>Decision boundary</h2><span id="state" role="status">Paused</span></div>
+    <div class="row key"><span class="circle"></span>Class 0 <span class="diamond"></span>Class 1 <label><input id="test" type="checkbox" checked> Show test <span class="hollow"></span></label></div>
+    <div class="plot"><canvas id="field" tabindex="0" aria-label="Probability map. Use arrow keys to probe coordinates, Escape to clear."></canvas><output id="probe" hidden></output></div>
+    <div class="scale"><span>0</span><div></div><span>1</span><strong>P(class 1)</strong></div>
+    <div class="row toolbar">
+      <button id="play" class="primary"><i aria-hidden="true"></i><span>Play</span></button>
+      <button id="step" title="Train one epoch"><svg width="13" height="14" viewBox="0 0 13 14" fill="currentColor" aria-hidden="true"><path d="M1 1L9 7 1 13ZM10 1H12V13H10Z"/></svg>Step</button>
+      <button id="reset" title="Reset to epoch zero"><svg width="17" height="17" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M3 3v5h5M3 8a6.5 6.5 0 1 1 .7 4"/></svg>Reset</button>
+      <div class="epoch">Epoch <b id="epoch"></b></div>
+    </div>
+    <p id="hint">Explore a partially trained model. Press Play to continue or Reset to start at zero.</p>
+  </section>
+  <section class="panel results">
+    <h2>Performance</h2>
+    <table>
+      <thead><tr><th>Split</th><th>Loss</th><th>Accuracy</th></tr></thead>
+      <tbody>
+      <tr><th><i></i>Train<small id="trainCount"></small></th><td id="trainLoss"></td><td id="trainAcc"></td></tr>
+      <tr><th><i class="dashed"></i>Test<small id="testCount"></small></th><td id="testLoss"></td><td id="testAcc"></td></tr>
+      </tbody>
+    </table>
+    <h3>Loss by epoch</h3>
+    <canvas id="history" aria-label="Training and test cross-entropy history"></canvas>
+    <hr>
+    <div class="row"><h2>Hidden layer</h2><span id="params"></span></div>
+    <div id="units"></div>
+    <p id="unitInfo">Each tile maps one neuron's activation. Hover or focus to inspect its output weight.</p>
+  </section>
+</main>
+<dialog id="help" aria-labelledby="helpTitle">
+  <form method="dialog"><button aria-label="Close guide">×</button></form>
+  <h2 id="helpTitle">Reading the map</h2>
+  <p>Circles and diamonds show the true labels. Blue and orange regions show the model’s predictions. The dark line marks a 50% probability of class 1. Move over the map, tap it, or use arrow keys to sample a prediction.</p>
+  <h3>Try an experiment</h3>
+  <p>Select Rings and set hidden units to 1. Press Play. A single unit can only draw a straight boundary. Try 8 units with the same seed to see whether the model can surround the inner circle.</p>
+  <h3>Watch the test loss</h3>
+  <p>Step runs one full pass over the filled points. Hollow test points never update the weights. Lower loss means better probability estimates on average. If training loss falls while test loss rises, the model may be overfitting.</p>
+  <p>Training stops at 2,000 epochs. Reset repeats the current experiment from its initial weights.</p>
+</dialog>
+</body>
+</html>
